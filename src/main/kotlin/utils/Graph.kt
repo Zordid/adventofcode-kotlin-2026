@@ -110,7 +110,7 @@ fun <N> Graph<N>.viz(
     startNodes.forEach { startNode ->
         completeAcyclicTraverse(startNode) {
             nodesOnLevel.forEach { node ->
-                nodes.getOrPut(node) { mutNode(node.toString()).also { g.add(it) } }
+                val _ = nodes.getOrPut(node) { mutNode(node.toString()).also { g.add(it) } }
             }
         }
     }

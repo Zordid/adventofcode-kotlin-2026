@@ -2,52 +2,48 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    kotlin("jvm") version "2.2.21"
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.version.catalog.update)
     application
 }
 
 group = "de.zordid"
 version = "1.0-SNAPSHOT"
 
-val kotest = "6.0.5"
-val junit = "6.0.1"
-val arrow = "2.2.0"
-
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    implementation(kotlin("stdlib"))
-    implementation(kotlin("reflect"))
+    implementation(libs.kotlin.reflect)
 
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
-    implementation("com.github.ajalt.mordant:mordant:3.0.2")
+    implementation(libs.coroutines.core)
+    implementation(libs.mordant)
 
-    implementation("io.arrow-kt:arrow-core:$arrow")
-    implementation("io.arrow-kt:arrow-fx-coroutines:$arrow")
+    implementation(libs.arrow.core)
+    implementation(libs.arrow.fx.coroutines)
 
     // Google OR Tools
-    implementation("com.google.ortools:ortools-java:9.14.6206")
+    implementation(libs.ortools)
 
     // Multik
-//    implementation("org.jetbrains.kotlinx:multik-core:0.2.3")
-//    implementation("org.jetbrains.kotlinx:multik-default:0.2.3")
+//    implementation(libs.multik.core)
+//    implementation(libs.multik.default)
 
-//    implementation("org.choco-solver:choco:4.10.14")
+//    implementation(libs.choco)
 
-    implementation("guru.nidi:graphviz-kotlin:0.18.1")
-    implementation("org.slf4j:slf4j-nop:2.0.17")
-//    implementation("ch.qos.logback:logback-classic:1.5.21")
+    implementation(libs.graphviz)
+    implementation(libs.slf4j.nop)
+//    implementation(libs.logback.classic)
 
-    testImplementation(kotlin("test"))
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
-    testImplementation("org.junit.jupiter:junit-jupiter:$junit")
-    testImplementation("org.junit.jupiter:junit-jupiter-api:$junit")
-    testImplementation("org.junit.jupiter:junit-jupiter-params:$junit")
-    testImplementation("io.kotest:kotest-assertions-core-jvm:$kotest")
-    testImplementation("io.kotest:kotest-runner-junit5:$kotest")
-    testImplementation("io.kotest:kotest-property:$kotest")
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.junit.jupiter.api)
+    testImplementation(libs.junit.jupiter.params)
+    testImplementation(libs.kotest.assertions)
+    testImplementation(libs.kotest.runner)
+    testImplementation(libs.kotest.property)
 }
 
 tasks.withType<Test>().configureEach {
@@ -60,10 +56,11 @@ tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_21
         freeCompilerArgs.addAll(
-            "-Xcontext-parameters",
             "-Xconsistent-data-class-copy-visibility",
-            "-Xwhen-guards",
-            "-Xmulti-dollar-interpolation",
+            "-Xcontext-sensitive-resolution",
+            "-Xcollection-literals",
+            "-Xreturn-value-checker=check",
+            //"-Xname-based-destructuring=name-mismatch",
         )
     }
 }
