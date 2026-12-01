@@ -2,17 +2,14 @@ import utils.productOf
 
 class Day01 : Day(1, 2026, "Dusty Shed") {
 
-    val ids = input.integers
+    val idsWithCount = input.integers
+        .groupingBy { it }.eachCount()
+        .entries.sortedByDescending { it.value }
 
-    override fun part1(): Long {
-        val idsWithCount = ids.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
-        return idsWithCount.take(3).productOf { it.key }
-    }
+    override fun part1() = idsWithCount.take(3).productOf { it.key }
 
-    override fun part2(): Long {
-        val sorted = ids.groupingBy { it }.eachCount().entries.sortedBy { it.value }
-        return sorted.take(3).productOf { it.key }
-    }
+    override fun part2() = idsWithCount.takeLast(3).productOf { it.key }
+
 }
 
 fun main() {
