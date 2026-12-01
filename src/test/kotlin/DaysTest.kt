@@ -4,7 +4,7 @@ class DaysTest {
 
     @TestFactory
     fun `AoC 2025`() = aocTests {
-        //test<Day01>(969, 5887)
+        test<Day01>(689672100, 157068288)
     }
 
 }

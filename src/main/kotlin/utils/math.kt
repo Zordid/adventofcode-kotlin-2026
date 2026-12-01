@@ -8,32 +8,49 @@ import kotlin.math.absoluteValue
 /**
  * Euclid's algorithm for finding the greatest common divisor of a and b.
  */
-fun gcd(a: Int, b: Int): Int = if (b == 0) a.absoluteValue else gcd(b, a % b)
+fun gcd(a: Int, b: Int): Int = when {
+    b != 0 -> gcd(b, a % b)
+    a == Int.MIN_VALUE -> throw ArithmeticException("gcd of Int.MIN_VALUE is not representable as Int")
+    else -> a.absoluteValue
+}
+
 fun gcd(f: Int, vararg n: Int): Int = n.fold(f, ::gcd)
-fun Iterable<Int>.gcd(): Int = reduce(::gcd)
+
+/** The gcd of an empty collection is 0, the neutral element of gcd. */
+fun Iterable<Int>.gcd(): Int = fold(0, ::gcd)
 
 /**
  * Euclid's algorithm for finding the greatest common divisor of a and b.
  */
-fun gcd(a: Long, b: Long): Long = if (b == 0L) a.absoluteValue else gcd(b, a % b)
+fun gcd(a: Long, b: Long): Long = when {
+    b != 0L -> gcd(b, a % b)
+    a == Long.MIN_VALUE -> throw ArithmeticException("gcd of Long.MIN_VALUE is not representable as Long")
+    else -> a.absoluteValue
+}
+
 fun gcd(f: Long, vararg n: Long): Long = n.fold(f, ::gcd)
-fun Iterable<Long>.gcd(): Long = reduce(::gcd)
+
+/** The gcd of an empty collection is 0, the neutral element of gcd. */
+fun Iterable<Long>.gcd(): Long = fold(0L, ::gcd)
 
 /**
  * Find the least common multiple of a and b using the gcd of a and b.
  */
-fun lcm(a: Int, b: Int) = (a safeTimes b) / gcd(a, b)
+fun lcm(a: Int, b: Int): Long = lcm(a.toLong(), b.toLong())
 fun lcm(f: Int, vararg n: Int): Long = n.map { it.toLong() }.fold(f.toLong(), ::lcm)
 
 @JvmName("lcmForInt")
-fun Iterable<Int>.lcm(): Long = map { it.toLong() }.reduce(::lcm)
+fun Iterable<Int>.lcm(): Long = fold(1L) { acc, n -> lcm(acc, n.toLong()) }
 
 /**
  * Find the least common multiple of a and b using the gcd of a and b.
  */
-fun lcm(a: Long, b: Long) = (a safeTimes b) / gcd(a, b)
+fun lcm(a: Long, b: Long): Long =
+    if (a == 0L || b == 0L) 0L else (a / gcd(a, b)).absExact() safeTimes b.absExact()
+
 fun lcm(f: Long, vararg n: Long): Long = n.fold(f, ::lcm)
-fun Iterable<Long>.lcm(): Long = reduce(::lcm)
+/** The lcm of an empty collection is 1, the neutral element of lcm. */
+fun Iterable<Long>.lcm(): Long = fold(1L, ::lcm)
 
 /**
  * Simple algorithm to find the primes of the given Int.
@@ -85,49 +102,55 @@ infix fun Int.pow(power: Int): Long {
     return res
 }
 
-fun powerOf10(n: Int): Int = powersOf10.getOrElse(n) { throw IllegalArgumentException("Integer overflow for 10^$n") }
-fun powerOf10L(n: Int): Long = powersOf10L.getOrElse(n) { throw IllegalArgumentException("Long overflow for 10^$n") }
+fun powerOf10(n: Int): Int = powersOf10.getOrElse(n) {
+    require(n >= 0) { "Power must be non-negative" }
+    throw ArithmeticException("Integer overflow for 10^$n")
+}
 
-fun Iterable<Long>.product(): Long = reduce(Long::safeTimes)
+fun powerOf10L(n: Int): Long = powersOf10L.getOrElse(n) {
+    require(n >= 0) { "Power must be non-negative" }
+    throw ArithmeticException("Long overflow for 10^$n")
+}
+
+@JvmName("intProduct")
+fun Iterable<Int>.product(): Long = fold(1L) { p, n -> Math.multiplyExact(p, n) }
+
+@JvmName("longProduct")
+fun Iterable<Long>.product(): Long = fold(1L) { p, n -> Math.multiplyExact(p, n) }
+
+@JvmName("intProduct")
+fun Sequence<Int>.product(): Long = fold(1L) { p, n -> Math.multiplyExact(p, n) }
+
+@JvmName("longProduct")
+fun Sequence<Long>.product(): Long = fold(1L) { p, n -> Math.multiplyExact(p, n) }
 
 @OptIn(ExperimentalTypeInference::class)
 @OverloadResolutionByLambdaReturnType
-inline fun <T> Iterable<T>.productOf(selector: (T) -> Long): Long = fold(1L) { p, n -> p safeTimes selector(n) }
-
-fun Sequence<Long>.product(): Long = reduce(Long::safeTimes)
-
-@JvmName("intProduct")
-fun Iterable<Int>.product(): Long = map { it.toLong() }.reduce(Long::safeTimes)
+@JvmName("longProductOf")
+inline fun <T> Iterable<T>.productOf(selector: (T) -> Long): Long =
+    fold(1L) { p, n -> Math.multiplyExact(p, selector(n)) }
 
 @OptIn(ExperimentalTypeInference::class)
 @OverloadResolutionByLambdaReturnType
 @JvmName("intProductOf")
-inline fun <T> Iterable<T>.productOf(selector: (T) -> Int): Long = fold(1L) { p, n -> p safeTimes selector(n) }
+inline fun <T> Iterable<T>.productOf(selector: (T) -> Int): Long =
+    fold(1L) { p, n -> Math.multiplyExact(p, selector(n)) }
 
-@JvmName("intProduct")
-fun Sequence<Int>.product(): Long = fold(1L, Long::safeTimes)
+infix fun Int.safeTimes(other: Int) = Math.multiplyExact(this, other)
 
-infix fun Int.safeTimes(other: Int) = (this * other).also { check ->
-    require(other == 0 || check / other == this) { "Integer overflow at $this * $other" }
-}
+infix fun Long.safeTimes(other: Long) = Math.multiplyExact(this, other)
 
-infix fun Long.safeTimes(other: Long) = (this * other).also { check ->
-    require(other == 0L || check / other == this) { "Long overflow at $this * $other" }
-}
+infix fun Long.safeTimes(other: Int) = Math.multiplyExact(this, other)
 
-infix fun Long.safeTimes(other: Int) = (this * other).also { check ->
-    require(other == 0 || check / other == this) { "Long overflow at $this * $other" }
-}
+infix fun Int.safeTimes(other: Long) = Math.multiplyExact(other, this)
 
-infix fun Int.safeTimes(other: Long) = (this.toLong() * other).also { check ->
-    require(other == 0L || check / other == this.toLong()) { "Long overflow at $this * $other" }
-}
+private fun Long.absExact(): Long = if (this < 0) Math.negateExact(this) else this
 
-private val powersOf10: Array<Int> =
-    arrayOf(1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000)
+private val powersOf10 =
+    intArrayOf(1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000)
 
-private val powersOf10L: Array<Long> =
-    arrayOf(
+private val powersOf10L =
+    longArrayOf(
         1,
         10,
         100,
@@ -148,4 +171,3 @@ private val powersOf10L: Array<Long> =
         100_000_000_000_000_000,
         1_000_000_000_000_000_000,
     )
-
