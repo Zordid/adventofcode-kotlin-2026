@@ -40,6 +40,7 @@ import kotlin.system.measureTimeMillis
  * V2.4.1 - 05/12/2022 add rudimentary text drawing method
  * V2.4.2 - 09/12/2022 title generation changed, added proportional font drawing
  * V2.4.3 - 10/12/2022 add pixel modes for alpha blend drawing
+ * V2.4.4 - 01/12/2026 fix fillRect painting onto the screen edges for off-screen areas
  *
  */
 abstract class KPixelGameEngine(private val appName: String = "PixelGameEngine") {
@@ -568,7 +569,7 @@ abstract class KPixelGameEngine(private val appName: String = "PixelGameEngine")
     }
 
     /**
-     * Fills a rectangle on the screen in the defined color using the given pattern.
+     * Fills a rectangle on the screen in the defined color. Only the part visible on screen is drawn.
      *
      * @param x the top left corner's x coordinate
      * @param y the top left corner's y coordinate
@@ -577,10 +578,11 @@ abstract class KPixelGameEngine(private val appName: String = "PixelGameEngine")
      * @param color the color to use for fill
      */
     fun fillRect(x: Int, y: Int, width: Int, height: Int, color: Color = Color.WHITE) {
-        val x1 = x.coerceIn(0, screenWidth - 1)
-        val y1 = y.coerceIn(0, screenHeight - 1)
-        val x2 = (x + width - 1).coerceIn(0, screenWidth - 1)
-        val y2 = (y + height - 1).coerceIn(0, screenHeight - 1)
+        // clip each edge towards the inside only, so an off-screen area results in an empty range
+        val x1 = x.coerceAtLeast(0)
+        val y1 = y.coerceAtLeast(0)
+        val x2 = (x + width - 1).coerceAtMost(screenWidth - 1)
+        val y2 = (y + height - 1).coerceAtMost(screenHeight - 1)
 
         for (i in x1..x2)
             for (j in y1..y2)
