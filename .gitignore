@@ -62,3 +62,6 @@ gradle-app.setting
 *.hprof
 
 # End of https://www.toptal.com/developers/gitignore/api/gradle,kotlin
+
+# YouTube descriptions and rendered videos, not for the repo
+youtube/
