@@ -487,7 +487,7 @@ class Day04Visualization(
                             printedCells = GUESS_CODE.length
                             judged = true
                             narration = listOf("...AND SO ON, AND ON..." to Color.LIGHT_GRAY)
-                            if (tick % 3 == 0) play(Effects.length(tries / checks.toDouble()))
+                            if (tick % 3 == 0) play(Effects.rising(tries / checks.toDouble()))
                             animate(1)
                             if (tick % 5 == 0 && batch < 12) batch++
                         }
@@ -873,7 +873,7 @@ class Day04Visualization(
             tiles.forEachIndexed { i, tile -> tile.moveTo(gridX(i % k, k), GRID_TOP + i / k * PITCH) }
             subtitle = "LENGTH $k"
             total2 = k
-            play(Effects.length(k / answer2.toDouble()))
+            play(Effects.rising(k / answer2.toDouble()))
             animate(if (slow) 28 else if (suspense) 20 else 2)
 
             val found = findConflict(giant, k)
