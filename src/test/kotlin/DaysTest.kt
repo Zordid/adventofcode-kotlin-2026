@@ -6,6 +6,7 @@ class DaysTest {
     fun `AoC 2026`() = aocTests {
         test<Day01>(689672100, 157068288)
         test<Day02>(3856, 6415)
+        test<Day03>(306, 1254)
     }
 
 }
