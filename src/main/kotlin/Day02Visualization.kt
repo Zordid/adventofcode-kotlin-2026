@@ -1,11 +1,11 @@
-import utils.FrameScope
-import utils.KPixelGameEngine
-import utils.VideoRecorder
+import de.zordid.kpge.FrameScope
+import de.zordid.kpge.stage.VideoRecorder
+import de.zordid.kpge.stage.Visualization
+import de.zordid.kpge.stage.visualize
 import java.awt.Color
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
-import kotlin.system.exitProcess
 
 private const val WIDTH = 320
 private const val HEIGHT = 200
@@ -29,9 +29,6 @@ private const val BLUR_SPEED = 28.0
 
 private const val SLOW_STEPS = 12
 private const val MAX_BATCH = 15
-
-/** How much of the endless epilogue ends up in a recording. */
-private const val RECORDED_EPILOGUE_FRAMES = 6 * 50
 
 private fun slotX(slot: Int) = MOSAIC_LEFT + slot % COLUMNS * PITCH
 private fun slotY(slot: Int) = MOSAIC_TOP + slot / COLUMNS * PITCH
@@ -60,9 +57,9 @@ private fun rearranged(program: String): String {
 }
 
 /** One instruction of the program. */
-private class Cell(val color: Char, var slot: Int) {
+private class Cell(val color: Char, var slot: Int, random: Random) {
     var x = slotX(slot).toDouble()
-    var y = -8.0 - Random.nextInt(40)
+    var y = -8.0 - random.nextInt(40)
     var delay = slot / 10
     var flash = 0.0
 
@@ -77,19 +74,16 @@ private class Cell(val color: Char, var slot: Int) {
     }
 }
 
-private class Glitter(var x: Double, var y: Double, val dx: Double, var dy: Double, var life: Int, val color: Color)
-
 private class Popup(val x: Int, var y: Double, val text: String, var life: Int = 30)
 
 class Day02Visualization(
     private val program: String = fakeProgram(),
-    private val recorder: VideoRecorder? = null,
-) : KPixelGameEngine("Fulminating Farmland") {
+    recorder: VideoRecorder? = null,
+) : Visualization("Fulminating Farmland", recorder) {
 
-    private val cells = program.mapIndexed { slot, color -> Cell(color, slot) }
+    private val cells = program.mapIndexed { slot, color -> Cell(color, slot, random) }
     private var bySlot = cells.toTypedArray()
 
-    private val glitter = mutableListOf<Glitter>()
     private val popups = mutableListOf<Popup>()
 
     private var part = 1
@@ -103,23 +97,28 @@ class Day02Visualization(
     private var scroll = 0.0
     private var speed = 0.0
     private var storm = 0.0
-    private var tick = 0
-    private var epilogueFrames = 0
     private var banner: String? = null
 
-    private val script = frameSequence {
+    override suspend fun FrameScope.story() {
+        chapter("The program")
+        scene("It rains down")
         // the program rains down from the clouds
         banner = "THE ROBOT'S PROGRAM"
         animate(150)
 
+        chapter("Part 1: follow the program")
+        scene("Step by step")
         // Part 1: follow the program, exactly as written
         banner = "PART 1: FOLLOW THE PROGRAM"
         running = true
         runProgram()
         result1 = distance
+        scene("Result")
         celebrate()
         animate(120)
 
+        chapter("Part 2: farthest first")
+        scene("Rearranging")
         // Part 2: rearrange the program - farthest first
         part = 2
         banner = "PART 2: FARTHEST FIRST!"
@@ -129,9 +128,11 @@ class Day02Visualization(
         rearrangeProgram()
         animate(100)
 
+        scene("Running it again")
         running = true
         runProgram()
         celebrate()
+        scene("How much further")
         val first = result1!!
         banner = "+${((distance - first) * 100.0 / first).roundToInt()}% FURTHER!"
         repeat(6) {
@@ -140,6 +141,8 @@ class Day02Visualization(
         }
         animate(60)
 
+        chapter("See you tomorrow")
+        scene("Into the sunset")
         // the robot rides off into the sunset
         banner = "SEE YOU TOMORROW!"
         var exitSpeed = 0.0
@@ -149,11 +152,10 @@ class Day02Visualization(
             animate(1)
         }
 
+        scene("Thunder")
         // epilogue: the thunder never stops
-        while (true) {
-            epilogueFrames++
-            if (Random.nextInt(150) == 0) lightning()
-            animate(1)
+        epilogue {
+            if (random.nextInt(150) == 0) lightning()
         }
     }
 
@@ -178,6 +180,7 @@ class Day02Visualization(
             animate(6)
         }
 
+        scene("Time warp")
         var batch = 1
         while (cursor < bySlot.size) {
             repeat(batch) { if (cursor < bySlot.size) step(bySlot[cursor].color) }
@@ -194,7 +197,7 @@ class Day02Visualization(
         val sorted = rearranged(program).mapIndexed { slot, color ->
             queues.getValue(color).next().also {
                 it.slot = slot
-                it.delay = slot / COLUMNS * 2 + Random.nextInt(6)
+                it.delay = slot / COLUMNS * 2 + random.nextInt(6)
             }
         }
         bySlot = sorted.toTypedArray()
@@ -218,7 +221,7 @@ class Day02Visualization(
 
     private suspend fun FrameScope.celebrate() {
         repeat(4) {
-            burst(Random.nextInt(60, 260), Random.nextInt(150, 175), 25, GOLD)
+            burst(random.nextInt(60, 260), random.nextInt(150, 175), 25, GOLD)
             animate(15)
         }
     }
@@ -227,36 +230,18 @@ class Day02Visualization(
         storm = 1.0
     }
 
-    private fun burst(x: Int, y: Int, amount: Int, color: Color) {
-        repeat(amount) {
-            glitter += Glitter(
-                x.toDouble(), y.toDouble(),
-                dx = Random.nextDouble(-1.5, 1.5),
-                dy = Random.nextDouble(-2.0, 0.5),
-                life = Random.nextInt(10, 35),
-                color = color,
-            )
-        }
-    }
-
     private val centerX get() = WIDTH / 2 + robotExit.roundToInt()
 
-    private suspend fun FrameScope.animate(frames: Int) {
-        repeat(frames) {
-            tick++
+    override fun update() {
+        val before = robotPos
+        val remaining = waypoint - robotPos
+        robotPos = if (abs(remaining) < 0.03) waypoint.toDouble() else robotPos + remaining * 0.18
+        speed = (robotPos - before) * SPACING
+        scroll += speed.coerceAtMost(SCROLL_CAP)
+        if (abs(speed) <= BLUR_SPEED) alignTrack()
 
-            val before = robotPos
-            val remaining = waypoint - robotPos
-            robotPos = if (abs(remaining) < 0.03) waypoint.toDouble() else robotPos + remaining * 0.18
-            speed = (robotPos - before) * SPACING
-            scroll += speed.coerceAtMost(SCROLL_CAP)
-            if (abs(speed) <= BLUR_SPEED) alignTrack()
-
-            storm = (storm - 0.04).coerceAtLeast(0.0)
-            cells.forEach { it.move() }
-            render()
-            frame()
-        }
+        storm = (storm - 0.04).coerceAtLeast(0.0)
+        cells.forEach { it.move() }
     }
 
     /**
@@ -271,14 +256,14 @@ class Day02Visualization(
         scroll += if (abs(error) < 0.5) error else error * 0.2
     }
 
-    private fun render() {
+    override fun render() {
         clear(gradientColor(Color.BLACK, STORM, storm))
         drawHeader()
         drawMosaic()
         drawTrack()
         drawRobot()
         drawCounters()
-        drawGlitter()
+        drawSparks()
         drawBolt()
         banner?.let { drawString((WIDTH - it.length * 8) / 2, 188, it, Color.WHITE) }
     }
@@ -361,17 +346,6 @@ class Day02Visualization(
         drawString(centerX - value.length * 8, 165, value, color, scale = 2)
     }
 
-    private fun drawGlitter() {
-        glitter.removeAll { it.life <= 0 }
-        for (spark in glitter) {
-            spark.x += spark.dx
-            spark.y += spark.dy
-            spark.dy += 0.12
-            spark.life--
-            draw(spark.x.roundToInt(), spark.y.roundToInt(), if (spark.life % 4 < 2) spark.color else Color.WHITE)
-        }
-    }
-
     private fun drawBolt() {
         if (storm < 0.6) return
         val random = Random(tick / 3)
@@ -387,22 +361,6 @@ class Day02Visualization(
     }
 
     private fun colorOf(color: Char) = COLORS.getValue(color)
-
-    override fun onUpdate(elapsedTime: Long, frame: Long) {
-        script.use()
-        recorder?.let {
-            it.write(saveBuffer())
-            if (epilogueFrames >= RECORDED_EPILOGUE_FRAMES) stop()
-        }
-    }
-
-    override fun onStop(elapsedTime: Long, frame: Long) {
-        recorder?.let {
-            it.close()
-            println("Recorded $frame frames to ${it.file.absolutePath}")
-            exitProcess(0)
-        }
-    }
 
     private companion object {
         val COLORS = mapOf(
@@ -421,14 +379,6 @@ class Day02Visualization(
     }
 }
 
-fun main() {
-    var recorder: VideoRecorder? = null
-    // uncomment to render a video file instead of just watching the animation:
-//    recorder = VideoRecorder(java.io.File("build/day02-visualization.mp4"), WIDTH, HEIGHT)
-
-    with(Day02Visualization(recorder = recorder)) {
-        if (recorder != null) limitFps = 1000 // no waiting - the video has its own frame rate
-        construct(WIDTH, HEIGHT, pixelWidth = 4)
-        start()
-    }
+fun main(args: Array<String>) = visualize(args, "day02-visualization") { recorder, _ ->
+    Day02Visualization(recorder = recorder)
 }

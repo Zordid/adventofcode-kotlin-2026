@@ -1,11 +1,12 @@
-import utils.FrameScope
-import utils.KPixelGameEngine
-import utils.VideoRecorder
+import de.zordid.kpge.FrameScope
+import de.zordid.kpge.stage.FPS
+import de.zordid.kpge.stage.VideoRecorder
+import de.zordid.kpge.stage.Visualization
+import de.zordid.kpge.stage.visualize
 import utils.product
 import java.awt.Color
 import kotlin.math.roundToInt
 import kotlin.random.Random
-import kotlin.system.exitProcess
 
 private const val WIDTH = 320
 private const val HEIGHT = 200
@@ -25,9 +26,6 @@ private const val MAX_BATCH = 15
 private const val BENCH_CRATE_WIDTH = 28
 private const val BENCH_CRATE_HEIGHT = 12
 private const val FRAMES_PER_DIGIT = 18
-
-/** How much of the endless epilogue ends up in a recording. */
-private const val RECORDED_EPILOGUE_FRAMES = 8 * 50
 
 private const val RAIL = 113
 private const val WAGONS = 6
@@ -88,8 +86,6 @@ private class Crate(val id: Int) {
 
 private class Mote(var x: Double, var y: Double, val speed: Double)
 
-private class Spark(var x: Double, var y: Double, val dx: Double, var dy: Double, var life: Int)
-
 /** One line on the workbench: three crates and their slot machine. */
 private class Equation(val title: String, val top: Int, val crates: List<Crate>) {
     val result = crates.map { it.id }.product().toString()
@@ -133,18 +129,17 @@ private fun Crate.copyForBench(target: Pair<Int, Int>) = Crate(id).also {
 
 class Day01Visualization(
     private val ids: List<Int> = fakeIds(),
-    private val recorder: VideoRecorder? = null,
-) : KPixelGameEngine("Dusty Shed") {
+    recorder: VideoRecorder? = null,
+) : Visualization("Dusty Shed", recorder, recordedEpilogue = 8 * FPS) {
 
     private val crates = LinkedHashMap<Int, Crate>()
     private val columns = Array(COLUMNS + 1) { arrayOfNulls<Crate>(ids.size) }
     private val motes = List(60) {
-        Mote(Random.nextDouble(WIDTH.toDouble()), Random.nextDouble(HEIGHT.toDouble()), Random.nextDouble(0.05, 0.25))
+        Mote(random.nextDouble(WIDTH.toDouble()), random.nextDouble(HEIGHT.toDouble()), random.nextDouble(0.05, 0.25))
     }
 
     private val equations = mutableListOf<Equation>()
     private val benched = mutableListOf<Crate>()
-    private val sparks = mutableListOf<Spark>()
 
     private val puffs = mutableListOf<Puff>()
 
@@ -154,10 +149,10 @@ class Day01Visualization(
     private var focus: Crate? = null
     private var loners = emptyList<Crate>()
     private var dim = 0.0
-    private var tick = 0
-    private var epilogueFrames = 0
 
-    private val script = frameSequence {
+    override suspend fun FrameScope.story() {
+        chapter("The dusty shed")
+        scene("Slow motion")
         // Act 1: slow motion
         for (id in ids.take(SLOW_IDS)) {
             focus = count(id)
@@ -165,6 +160,7 @@ class Day01Visualization(
         }
         focus = null
 
+        scene("Time warp")
         // Act 2: time warp
         var next = SLOW_IDS
         var batch = 1
@@ -177,6 +173,8 @@ class Day01Visualization(
         compact()
         animate(80)
 
+        chapter("The reveal")
+        scene("Least and most common")
         // Act 3: the reveal
         val byCount = crates.values.sortedBy { it.count }
         loners = byCount.take(3) + byCount.takeLast(3)
@@ -186,24 +184,29 @@ class Day01Visualization(
         }
         animate(150)
 
+        chapter("The workbench")
+        scene("Most common")
         // Act 4: the workbench
         solveOnBench("1: MOST COMMON", top = 30, loners.takeLast(3))
         animate(40)
+        scene("Least common")
         solveOnBench("2: LEAST COMMON", top = 66, loners.take(3))
 
+        scene("Celebration")
         repeat(8) {
-            equations.forEach { burst(Random.nextInt(160, 290), it.top + 18, 25) }
+            equations.forEach { burst(random.nextInt(160, 290), it.top + 18, 25, GOLD) }
             animate(20)
         }
 
+        chapter("The Christmas train")
+        scene("Arrival")
         // Act 5: the Christmas train
         christmasTrain()
 
+        chapter("See you tomorrow")
+        scene("The dust never settles")
         // epilogue: the dust never settles
-        while (true) {
-            epilogueFrames++
-            animate(1)
-        }
+        epilogue()
     }
 
     private suspend fun FrameScope.solveOnBench(title: String, top: Int, chosen: List<Crate>) {
@@ -217,7 +220,7 @@ class Day01Visualization(
         animate(40)
         repeat(equation.result.length) {
             equation.locked++
-            burst(156 + it * 16, top + 18, 8)
+            burst(156 + it * 16, top + 18, 8, GOLD)
             animate(FRAMES_PER_DIGIT)
         }
     }
@@ -235,6 +238,7 @@ class Day01Visualization(
         }
         animate(30)
 
+        scene("Loading six types")
         // load the six types, filling the wagons from the front
         banner = "LOADING SIX TYPES"
         (loners.takeLast(3) + loners.take(3)).forEachIndexed { index, type ->
@@ -245,10 +249,12 @@ class Day01Visualization(
         }
         animate(40)
 
+        scene("All aboard")
         banner = "ALL ABOARD!"
-        burst(WIDTH / 2, 20, 60)
+        burst(WIDTH / 2, 20, 60, GOLD)
         animate(60)
 
+        scene("Departure")
         // depart, getting faster and faster
         var speed = 0.0
         while (train.x < WIDTH) {
@@ -260,17 +266,6 @@ class Day01Visualization(
         benched.removeAll(train.cargo.toSet())
         this@Day01Visualization.train = null
         banner = "SEE YOU TOMORROW!"
-    }
-
-    private fun burst(x: Int, y: Int, amount: Int) {
-        repeat(amount) {
-            sparks += Spark(
-                x.toDouble(), y.toDouble(),
-                dx = Random.nextDouble(-1.5, 1.5),
-                dy = Random.nextDouble(-2.0, 0.5),
-                life = Random.nextInt(10, 35),
-            )
-        }
     }
 
     /** Reads one ID: its crate hops one column to the right. */
@@ -298,17 +293,12 @@ class Day01Visualization(
         }
     }
 
-    private suspend fun FrameScope.animate(frames: Int) {
-        repeat(frames) {
-            tick++
-            crates.values.forEach { it.move() }
-            benched.forEach { it.move() }
-            render()
-            frame()
-        }
+    override fun update() {
+        crates.values.forEach { it.move() }
+        benched.forEach { it.move() }
     }
 
-    private fun render() {
+    override fun render() {
         clear()
         drawDust()
         drawShed()
@@ -424,17 +414,6 @@ class Day01Visualization(
         }
     }
 
-    private fun drawSparks() {
-        sparks.removeAll { it.life <= 0 }
-        for (spark in sparks) {
-            spark.x += spark.dx
-            spark.y += spark.dy
-            spark.dy += 0.12
-            spark.life--
-            draw(spark.x.roundToInt(), spark.y.roundToInt(), if (spark.life % 4 < 2) GOLD else Color.WHITE)
-        }
-    }
-
     private fun drawReveal() {
         val color = gradientColor(Color.BLACK, Color.WHITE, dim)
         // the captions make way for the train
@@ -453,22 +432,6 @@ class Day01Visualization(
         }
     }
 
-    override fun onUpdate(elapsedTime: Long, frame: Long) {
-        script.use()
-        recorder?.let {
-            it.write(saveBuffer())
-            if (epilogueFrames >= RECORDED_EPILOGUE_FRAMES) stop()
-        }
-    }
-
-    override fun onStop(elapsedTime: Long, frame: Long) {
-        recorder?.let {
-            it.close()
-            println("Recorded $frame frames to ${it.file.absolutePath}")
-            exitProcess(0)
-        }
-    }
-
     private companion object {
         val WOOD = Color(150, 90, 45)
         val GOLD = Color(255, 205, 60)
@@ -480,14 +443,6 @@ class Day01Visualization(
     }
 }
 
-fun main() {
-    var recorder: VideoRecorder? = null
-    // uncomment to render a video file instead of just watching the animation:
-//    recorder = VideoRecorder(File("build/day01-visualization.mp4"), WIDTH, HEIGHT)
-
-    with(Day01Visualization(recorder = recorder)) {
-        if (recorder != null) limitFps = 1000 // no waiting - the video has its own frame rate
-        construct(WIDTH, HEIGHT, pixelWidth = 4)
-        start()
-    }
+fun main(args: Array<String>) = visualize(args, "day01-visualization") { recorder, _ ->
+    Day01Visualization(recorder = recorder)
 }

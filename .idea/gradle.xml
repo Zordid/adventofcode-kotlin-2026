@@ -4,11 +4,29 @@
   <component name="GradleSettings">
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
+        <compositeConfiguration>
+          <compositeBuild compositeDefinitionSource="SCRIPT">
+            <builds>
+              <build path="$PROJECT_DIR$/../kPixelGameEngine-stable" name="kPixelGameEngine">
+                <projects>
+                  <project path="$PROJECT_DIR$/../kPixelGameEngine-stable" />
+                  <project path="$PROJECT_DIR$/../kPixelGameEngine-stable/engine" />
+                  <project path="$PROJECT_DIR$/../kPixelGameEngine-stable/samples" />
+                  <project path="$PROJECT_DIR$/../kPixelGameEngine-stable/stage" />
+                </projects>
+              </build>
+            </builds>
+          </compositeBuild>
+        </compositeConfiguration>
         <option name="externalProjectPath" value="$PROJECT_DIR$" />
         <option name="gradleJvm" value="homebrew-21" />
         <option name="modules">
           <set>
             <option value="$PROJECT_DIR$" />
+            <option value="$PROJECT_DIR$/../kPixelGameEngine-stable" />
+            <option value="$PROJECT_DIR$/../kPixelGameEngine-stable/engine" />
+            <option value="$PROJECT_DIR$/../kPixelGameEngine-stable/samples" />
+            <option value="$PROJECT_DIR$/../kPixelGameEngine-stable/stage" />
           </set>
         </option>
       </GradleProjectSettings>

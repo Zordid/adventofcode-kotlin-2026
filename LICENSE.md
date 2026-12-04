@@ -1,4 +1,4 @@
-### Contained within this Repo: a *very* rudimentary clone of OLC's [PixelGameEngine][1] in a Kotlin version by me.
+### The visualizations in this repo use [kPixelGameEngine][1], a *very* rudimentary clone of OLC's PixelGameEngine in a Kotlin version by me.
 ### Make sure to hop over to the original [olcPixelGameEngine](https://github.com/OneLoneCoder/olcPixelGameEngine) and make sure to follow [OLC on YouTube](https://www.youtube.com/@javidx9) 
 
 # License (OLC-3)
@@ -33,4 +33,4 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-[1]: src/main/kotlin/utils/KPixelGameEngine.kt
+[1]: https://github.com/Zordid/kPixelGameEngine

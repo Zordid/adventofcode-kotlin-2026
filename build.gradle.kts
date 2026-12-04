@@ -17,6 +17,9 @@ repositories {
 dependencies {
     implementation(libs.kotlin.reflect)
 
+    // visualizations: brings the pixel engine along
+    implementation(libs.kpge.stage)
+
     implementation(libs.coroutines.core)
     implementation(libs.mordant)
 
@@ -71,9 +74,9 @@ application {
 
 tasks.withType<Jar> {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    configurations["compileClasspath"].forEach { file: File ->
-        from(zipTree(file.absoluteFile))
-    }
+    // everything needed to run: dependencies come as jars or, like the included library, maybe as folders
+    dependsOn(configurations.runtimeClasspath)
+    from({ configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) } })
 }
 
 kotlin {

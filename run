@@ -2,10 +2,13 @@
 
 set -e
 
-if [ "$#" -ne 1 ]; then
-    echo "Usage: $0 <two-digit day, e.g. 01>" >&2
+if [ "$#" -lt 1 ]; then
+    echo "Usage: $0 <day, e.g. 01 or 01Visualization> [program arguments...]" >&2
     exit 1
 fi
 
+day="$1"
+shift
+
 ./gradlew jar -x test
-java -cp build/libs/adventofcode-kotlin-2026-1.0-SNAPSHOT.jar "Day${1}Kt"
+java -cp build/libs/adventofcode-kotlin-2026-1.0-SNAPSHOT.jar "Day${day}Kt" "$@"
