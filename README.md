@@ -26,6 +26,7 @@ How the AI is supposed to behave is written down in [CLAUDE.md](CLAUDE.md).
 |-----|----------------------|--------------------------------|---------------------------------------------------------|
 | 1   | Dusty Shed           | [Day01](src/main/kotlin/Day01.kt) | [Day01Visualization](src/main/kotlin/Day01Visualization.kt) |
 | 2   | Fulminating Farmland | [Day02](src/main/kotlin/Day02.kt) | [Day02Visualization](src/main/kotlin/Day02Visualization.kt) |
+| 3   | Foggy Forest         | [Day03](src/main/kotlin/Day03.kt) | [Day03Visualization](src/main/kotlin/Day03Visualization.kt) |
 
 ⚠️ They visualize solution ideas, so solve the puzzle first! The data shown in them is made up.
 
