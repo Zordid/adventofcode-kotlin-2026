@@ -11,4 +11,8 @@ day="$1"
 shift
 
 ./gradlew jar -x test
-java -cp build/libs/adventofcode-kotlin-2026-1.0-SNAPSHOT.jar "Day${day}Kt" "$@"
+copy=$(mktemp -d)
+trap 'rm -rf "$copy"' EXIT
+trap 'exit 130' INT        # so that Ctrl+C cleans up too
+cp build/libs/adventofcode-kotlin-2026-1.0-SNAPSHOT.jar "$copy/app.jar"
+java -cp "$copy/app.jar" "Day${day}Kt" "$@"
