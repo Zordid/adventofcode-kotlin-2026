@@ -1,4 +1,5 @@
 import de.zordid.kpge.FrameScope
+import de.zordid.kpge.stage.Glider
 import de.zordid.kpge.stage.VideoRecorder
 import de.zordid.kpge.stage.Visualization
 import de.zordid.kpge.stage.visualize
@@ -58,23 +59,24 @@ private fun rearranged(program: String): String {
 
 /** One instruction of the program. */
 private class Cell(val color: Char, var slot: Int, random: Random) {
-    var x = slotX(slot).toDouble()
-    var y = -8.0 - random.nextInt(40)
-    var delay = slot / 10
+    /** Where the tile is: it rains down from above into its slot. */
+    val at = Glider(slotX(slot).toDouble(), -8.0 - random.nextInt(40))
     var flash = 0.0
 
+    init {
+        flyTo(slot, delay = slot / 10)
+    }
+
+    fun flyTo(slot: Int, delay: Int) {
+        this.slot = slot
+        at.moveTo(slotX(slot), slotY(slot), delay)
+    }
+
     fun move() {
-        if (delay > 0) {
-            delay--
-        } else {
-            x += (slotX(slot) - x) * 0.12
-            y += (slotY(slot) - y) * 0.12
-        }
+        at.step(0.12)
         flash = (flash - 0.05).coerceAtLeast(0.0)
     }
 }
-
-private class Popup(val x: Int, var y: Double, val text: String, var life: Int = 30)
 
 class Day02Visualization(
     private val program: String = fakeProgram(),
@@ -83,8 +85,6 @@ class Day02Visualization(
 
     private val cells = program.mapIndexed { slot, color -> Cell(color, slot, random) }
     private var bySlot = cells.toTypedArray()
-
-    private val popups = mutableListOf<Popup>()
 
     private var part = 1
     private var result1: Int? = null
@@ -196,8 +196,7 @@ class Day02Visualization(
         val queues = cells.groupBy { it.color }.mapValues { (_, cells) -> cells.iterator() }
         val sorted = rearranged(program).mapIndexed { slot, color ->
             queues.getValue(color).next().also {
-                it.slot = slot
-                it.delay = slot / COLUMNS * 2 + random.nextInt(6)
+                it.flyTo(slot, delay = slot / COLUMNS * 2 + random.nextInt(6))
             }
         }
         bySlot = sorted.toTypedArray()
@@ -215,7 +214,7 @@ class Day02Visualization(
     }
 
     private fun arrived(moved: Int, color: Char) {
-        popups += Popup(centerX, RAIL - 36.0, "+$moved")
+        popup(centerX, RAIL - 36, "+$moved")
         burst(centerX, RAIL, 12, colorOf(color))
     }
 
@@ -265,13 +264,13 @@ class Day02Visualization(
         drawCounters()
         drawSparks()
         drawBolt()
-        banner?.let { drawString((WIDTH - it.length * 8) / 2, 188, it, Color.WHITE) }
+        banner?.let { centered(188, it, Color.WHITE) }
     }
 
     private fun drawHeader() {
         drawString(4, 4, "FULMINATING FARMLAND", GOLD)
         val label = "PART $part"
-        drawString(WIDTH - 4 - label.length * 8, 4, label, Color.LIGHT_GRAY)
+        drawString(WIDTH - 4, 4, label, Color.LIGHT_GRAY, align = RIGHT)
         val progress = "INSTRUCTIONS $cursor/${program.length}"
         drawString(MOSAIC_LEFT, MOSAIC_TOP + (program.length / COLUMNS + 1) * PITCH + 3, progress, Color.GRAY)
     }
@@ -280,11 +279,11 @@ class Day02Visualization(
         for (cell in cells) {
             val base = colorOf(cell.color)
             val color = if (running && cell.slot < cursor) gradientColor(base, Color.BLACK, 0.75) else base
-            fillRect(cell.x.roundToInt(), cell.y.roundToInt(), 3, 3, gradientColor(color, Color.WHITE, cell.flash))
+            fillRect(cell.at.x.roundToInt(), cell.at.y.roundToInt(), 3, 3, gradientColor(color, Color.WHITE, cell.flash))
         }
         if (running && cursor < bySlot.size && tick / 6 % 2 == 0) {
             val next = bySlot[cursor]
-            drawRect(next.x.roundToInt() - 1, next.y.roundToInt() - 1, 5, 5, Color.WHITE)
+            drawRect(next.at.x.roundToInt() - 1, next.at.y.roundToInt() - 1, 5, 5, Color.WHITE)
         }
     }
 
@@ -326,12 +325,7 @@ class Day02Visualization(
             draw(x + offset + dx * 2, RAIL - 6 + dy * 2, Color.WHITE)
         }
 
-        popups.removeAll { it.life <= 0 }
-        for (popup in popups) {
-            popup.y -= 0.4
-            popup.life--
-            drawString(popup.x - popup.text.length * 4, popup.y.roundToInt(), popup.text, gradientColor(Color.BLACK, Color.WHITE, popup.life / 30.0))
-        }
+        drawPopups()
     }
 
     private fun drawCounters() {
@@ -342,8 +336,8 @@ class Day02Visualization(
     }
 
     private fun counter(centerX: Int, title: String, value: String, color: Color) {
-        drawString(centerX - title.length * 4, 154, title, Color.GRAY)
-        drawString(centerX - value.length * 8, 165, value, color, scale = 2)
+        drawString(centerX, 154, title, Color.GRAY, align = CENTER)
+        drawString(centerX, 165, value, color, scale = 2, align = CENTER)
     }
 
     private fun drawBolt() {

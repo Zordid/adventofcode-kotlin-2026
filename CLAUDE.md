@@ -118,8 +118,9 @@ Read `../kPixelGameEngine-stable/stage/Visualization.md` (and `../kPixelGameEngi
 before building one.
 
 - A visualization extends `de.zordid.kpge.stage.Visualization`, which brings a `KPixelGameEngine` screen, the script,
-  sound, sparks (`burst`, `drawSparks`) and text helpers (`centered`, `boxed`). Reuse these, and point out whatever
-  a second day could use as a candidate for the library.
+  sound, sparks (`burst`, `drawSparks`), floating texts (`popup`, `drawPopups`, `clearPopups`) and text helpers
+  (`centered`, `boxed`). Things that glide to their places use `Glider` or `approach`, text is placed with `align`.
+  Reuse these, and point out whatever a second day could use as a candidate for the library.
 - The screen is configurable: pass `screen = ...` to `Visualization`. `Screen.CLASSIC` (320x200, the default and
   what days 1 to 4 use), `Screen.WIDE` (320x180, fills a 16:9 video), `Screen.HD` (640x360, more detail) or any
   `Screen(width, height)`. Use `screenWidth` and `screenHeight` instead of numbers where possible.

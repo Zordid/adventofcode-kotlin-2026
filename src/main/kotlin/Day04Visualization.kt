@@ -1,6 +1,7 @@
 import de.zordid.kpge.FrameScope
 import de.zordid.kpge.stage.Effects
 import de.zordid.kpge.stage.FPS
+import de.zordid.kpge.stage.Glider
 import de.zordid.kpge.stage.Mixer
 import de.zordid.kpge.stage.SparkStyle
 import de.zordid.kpge.stage.Synth.noise
@@ -195,27 +196,6 @@ class Day04Visualization(
     mixer: Mixer? = null,
 ) : Visualization("Perilous Pier", recorder, mixer, recordedEpilogue = END_SCREEN) {
 
-    private class Tile(var x: Double, var y: Double) {
-        var targetX = x
-        var targetY = y
-        var delay = 0
-
-        fun moveTo(x: Int, y: Int, delay: Int = 0) {
-            targetX = x.toDouble()
-            targetY = y.toDouble()
-            this.delay = delay
-        }
-
-        fun move(ease: Double) {
-            if (delay > 0) {
-                delay--
-            } else {
-                x += (targetX - x) * ease
-                y += (targetY - y) * ease
-            }
-        }
-    }
-
     /** The shortest length of a finished row travelling up to the color it belongs to. */
     private class HandUp(val fromRow: Int, val length: Int, var progress: Double = 0.0)
 
@@ -224,7 +204,6 @@ class Day04Visualization(
     /** A container somewhere on the pier, [barcode] being its place in the list. */
     private class Parked(val x: Int, val y: Int, val barcode: Int, val paint: Color)
     private class Drop(var x: Double, var y: Double, val speed: Double)
-    private class Floating(val x: Int, var y: Double, val text: String, val color: Color, var life: Int = 40)
     private class Parabola(val x: Double, val width: Double, val height: Double, val color: Color) {
         var progress = 0.0
     }
@@ -235,7 +214,6 @@ class Day04Visualization(
     private val unknowns = giant.count { it == '?' }
 
     private val puffs = mutableListOf<Puff>()
-    private val floating = mutableListOf<Floating>()
     private val parabolas = mutableListOf<Parabola>()
     private val drops = List(60) {
         Drop(random.nextDouble(WIDTH.toDouble()), random.nextDouble(HEIGHT.toDouble()), random.nextDouble(2.5, 4.5))
@@ -282,14 +260,14 @@ class Day04Visualization(
     private var listScroll = 0.0
 
     // giant barcode
-    private val tiles: List<Tile> = run {
+    private val tiles: List<Glider> = run {
         // at first every barcode sits on its own line, in eight columns
         var line = 0
         barcodes.flatMap { code ->
             val x = 18 + line / 35 * 36
             val y = 28 + line % 35 * PITCH
             line++
-            code.indices.map { Tile((x + it * PITCH).toDouble(), y.toDouble()) }
+            code.indices.map { Glider((x + it * PITCH).toDouble(), y.toDouble()) }
         }
     }
     private var chaos = false
@@ -299,7 +277,7 @@ class Day04Visualization(
     private var measured = false
 
     // demo
-    private val demoTiles = List(DEMO_CODE.length) { Tile(demoX(it, DEMO_CODE.length).toDouble(), demoY(0).toDouble()) }
+    private val demoTiles = List(DEMO_CODE.length) { Glider(demoX(it, DEMO_CODE.length).toDouble(), demoY(0).toDouble()) }
     private var demoWidth = 0
     private var demoChecked = 0
     private var demoConflict: Conflict? = null
@@ -330,7 +308,7 @@ class Day04Visualization(
     private fun enter(next: View) {
         view = next
         viewStart = tick
-        floating.clear()
+        clearPopups()
         subtitle = null
     }
 
@@ -374,7 +352,7 @@ class Day04Visualization(
         scene("Pay per instruction")
         subtitle = "YOU PAY PER INSTRUCTION: BE BRIEF!"
         play(Effects.register)
-        floating += Floating(220, 105.0, "ONLY $3", GOLD, 120)
+        floatingText(220, 105, "ONLY $3", GOLD, frames = 120)
         animate(100)
     }
 
@@ -664,7 +642,7 @@ class Day04Visualization(
                     total1 += cost
                     if (slow) {
                         val (x, y) = containerPosition(repaired)
-                        floating += Floating(x + 24, y - 4.0, "+$cost", GOLD)
+                        floatingText(x + 24, y - 4, "+$cost", GOLD, frames = 40)
                         burst(x + 24, y + 8, 10, GOLD)
                     }
                     repaired++
@@ -696,7 +674,11 @@ class Day04Visualization(
         scene("Removing the newlines")
         banner = "IT'S ONE GIANT BARCODE!"
         subtitle = "REMOVE ALL THE NEWLINES"
-        repeat(40) { floating += Floating(random.nextInt(20, 280), random.nextDouble(60.0, 160.0), "\\n", Color.WHITE, random.nextInt(40, 110)) }
+        repeat(40) {
+            val x = random.nextInt(20, 280)
+            val y = random.nextDouble(60.0, 160.0).roundToInt()
+            floatingText(x, y, "\\n", Color.WHITE, frames = random.nextInt(40, 110))
+        }
         ease = 0.09
         repeat(28) { play(Effects.pop, random.nextDouble(0.3, 0.9), random.nextInt(130)) }
         tiles.forEachIndexed { i, tile -> tile.moveTo(ribbonX(i), ribbonY(i), i / 20) }
@@ -963,6 +945,11 @@ class Day04Visualization(
         }
     }
 
+    /** The floating texts of this day: on a plate, rising slowly and solid until they are gone. */
+    private fun floatingText(x: Int, y: Int, text: String, color: Color, frames: Int) {
+        popup(x, y, text, color, frames, plate = true, rise = 0.3, fade = 0)
+    }
+
     private fun lightning() {
         play(Effects.thunder, 0.8)
         storm = 1.0
@@ -970,8 +957,8 @@ class Day04Visualization(
 
     override fun update() {
         storm = (storm - 0.04).coerceAtLeast(0.0)
-        tiles.forEach { it.move(ease) }
-        demoTiles.forEach { it.move(ease) }
+        tiles.forEach { it.step(ease) }
+        demoTiles.forEach { it.step(ease) }
         if (view == View.CONTAINERS) {
             val target = ((repaired / CONTAINER_COLUMNS - 2) * CONTAINER_PITCH_Y)
                 .coerceAtMost((containerRows - CONTAINER_ROWS) * CONTAINER_PITCH_Y)
@@ -1428,22 +1415,17 @@ class Day04Visualization(
 
     private fun drawPuffs() {
         puffs.removeAll { it.life <= 0 }
-        pixelMode = PixelMode.ALPHA
-        for (puff in puffs) {
-            puff.life--
-            puff.y -= 0.5
-            fillCircle(puff.x.roundToInt(), puff.y.roundToInt(), 2 + (40 - puff.life).coerceAtLeast(0) / 8, Color(160, 160, 170, (puff.life * 3).coerceIn(0, 110)))
+        withPixelMode(PixelMode.ALPHA) {
+            for (puff in puffs) {
+                puff.life--
+                puff.y -= 0.5
+                fillCircle(puff.x.roundToInt(), puff.y.roundToInt(), 2 + (40 - puff.life).coerceAtLeast(0) / 8, Color(160, 160, 170, (puff.life * 3).coerceIn(0, 110)))
+            }
         }
-        pixelMode = PixelMode.NORMAL
     }
 
     private fun drawTexts() {
-        floating.removeAll { it.life <= 0 }
-        for (text in floating) {
-            text.y -= 0.3
-            text.life--
-            boxed(text.x - text.text.length * 4, text.y.roundToInt(), text.text, text.color)
-        }
+        drawPopups()
         banner?.let { centered(4, it, Color.WHITE) }
         subtitle?.let {
             val y = when (view) {

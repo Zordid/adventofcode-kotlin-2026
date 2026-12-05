@@ -2,6 +2,7 @@ import de.zordid.kpge.FrameScope
 import de.zordid.kpge.stage.FPS
 import de.zordid.kpge.stage.VideoRecorder
 import de.zordid.kpge.stage.Visualization
+import de.zordid.kpge.stage.approach
 import de.zordid.kpge.stage.visualize
 import utils.product
 import java.awt.Color
@@ -74,11 +75,11 @@ private class Crate(val id: Int) {
             ?: (FLOOR - CRATE_PITCH * (slot / CRATES_PER_ROW + 1)).toDouble()
 
     fun move() {
-        x += (targetX - x) * 0.25
-        y += (targetY - y) * 0.25
+        x = x.approach(targetX, 0.25)
+        y = y.approach(targetY, 0.25)
         if (bench != null) {
-            width += (BENCH_CRATE_WIDTH - width) * 0.2
-            height += (BENCH_CRATE_HEIGHT - height) * 0.2
+            width = width.approach(BENCH_CRATE_WIDTH.toDouble(), 0.2)
+            height = height.approach(BENCH_CRATE_HEIGHT.toDouble(), 0.2)
         }
         flash = (flash - 0.08).coerceAtLeast(0.0)
     }
@@ -309,7 +310,7 @@ class Day01Visualization(
         focus?.let { drawString(it.x.roundToInt() - 10, it.y.roundToInt() - 11, "${it.id}", Color.WHITE) }
         if (loners.isNotEmpty()) drawReveal()
         drawSparks()
-        banner?.let { drawString((WIDTH - it.length * 8) / 2, 14, it, Color.WHITE) }
+        banner?.let { centered(14, it, Color.WHITE) }
     }
 
     private fun drawTrain() {
@@ -363,7 +364,7 @@ class Day01Visualization(
     private fun drawShed() {
         drawString(4, 4, "THE DUSTY SHED", GOLD)
         val progress = "CONTAINERS $read/${ids.size}"
-        drawString(WIDTH - 4 - progress.length * 8, 4, progress, Color.LIGHT_GRAY)
+        drawString(WIDTH - 4, 4, progress, Color.LIGHT_GRAY, align = RIGHT)
 
         // conveyor belt
         for (x in 0 until WIDTH)
@@ -380,7 +381,7 @@ class Day01Visualization(
             val left = LEFT + (count - 1) * COLUMN_WIDTH
             val size = columns[count].count { it != null }.toString()
             drawString(left + 12, FLOOR + 2, "${count}x", GOLD)
-            drawString(left + 20 - size.length * 4, FLOOR + 10, size, Color.GRAY)
+            drawString(left + 20, FLOOR + 10, size, Color.GRAY, align = CENTER)
         }
     }
 
@@ -419,7 +420,7 @@ class Day01Visualization(
         // the captions make way for the train
         if (train == null) {
             drawString(LEFT, 100, "LEAST COMMON", color)
-            drawString(WIDTH - LEFT - 88, 100, "MOST COMMON", color)
+            drawString(WIDTH - LEFT, 100, "MOST COMMON", color, align = RIGHT)
         }
 
         loners.groupBy { it.count }.values.forEach { column ->

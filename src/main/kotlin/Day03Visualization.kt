@@ -41,8 +41,6 @@ private class Tracer(val square: Square) {
     var progress = 0.0
 }
 
-private class Note(val x: Int, var y: Double, val text: String, var life: Int = 30)
-
 private class Drop(var x: Double, var y: Double, val speed: Double)
 
 /**
@@ -101,7 +99,6 @@ class Day03Visualization(
     private val flash = Array(ROWS) { DoubleArray(COLUMNS) }
 
     private val outlines = mutableListOf<Outline>()
-    private val notes = mutableListOf<Note>()
     private val drops = List(70) {
         Drop(random.nextDouble(WIDTH.toDouble()), random.nextDouble(HEIGHT.toDouble()), random.nextDouble(2.0, 4.0))
     }
@@ -218,7 +215,7 @@ class Day03Visualization(
 
         reveal(square)
         val (cx, cy) = screen(square.corners.reduce { a, b -> (a.first + b.first) / 2 to (a.second + b.second) / 2 })
-        notes += Note(cx, cy - 4.0, "+1")
+        popup(cx, cy - 4, "+1")
         square.corners.forEach { (x, y) ->
             val (sx, sy) = screen(x to y)
             burst(sx, sy, 8, if (square.rotated) CYAN else GOLD)
@@ -324,17 +321,17 @@ class Day03Visualization(
     /** Drifting mist, made of soft blocks. Everything it covers fades, but only the texts stay above it. */
     private fun drawFog() {
         val density = fog + boost
-        pixelMode = PixelMode.ALPHA
-        val t = tick.toDouble()
-        for (bx in 0 until COLUMNS * CELL / FOG_BLOCK + 2) {
-            for (by in 0 until (HEIGHT - MAP_TOP) / FOG_BLOCK) {
-                val v = sin(bx * 0.21 + t * 0.013) + sin(by * 0.33 - t * 0.009 + bx * 0.07) + sin((bx + by) * 0.13 + t * 0.006)
-                val n = (v + 3) / 6
-                val alpha = ((n * n * 110 + 10) * density).toInt().coerceIn(0, 235)
-                fillRect(MAP_LEFT - 4 + bx * FOG_BLOCK, MAP_TOP + by * FOG_BLOCK, FOG_BLOCK, FOG_BLOCK, Color(215, 225, 235, alpha))
+        withPixelMode(PixelMode.ALPHA) {
+            val t = tick.toDouble()
+            for (bx in 0 until COLUMNS * CELL / FOG_BLOCK + 2) {
+                for (by in 0 until (HEIGHT - MAP_TOP) / FOG_BLOCK) {
+                    val v = sin(bx * 0.21 + t * 0.013) + sin(by * 0.33 - t * 0.009 + bx * 0.07) + sin((bx + by) * 0.13 + t * 0.006)
+                    val n = (v + 3) / 6
+                    val alpha = ((n * n * 110 + 10) * density).toInt().coerceIn(0, 235)
+                    fillRect(MAP_LEFT - 4 + bx * FOG_BLOCK, MAP_TOP + by * FOG_BLOCK, FOG_BLOCK, FOG_BLOCK, Color(215, 225, 235, alpha))
+                }
             }
         }
-        pixelMode = PixelMode.NORMAL
     }
 
     private fun drawRain() {
@@ -349,19 +346,14 @@ class Day03Visualization(
     private fun drawTexts() {
         banner?.let { drawString(4, 4, it, Color.WHITE) }
         val trees = "TREES ${trees.size}"
-        drawString(WIDTH - 4 - trees.length * 8, 4, trees, Color.GRAY)
+        drawString(WIDTH - 4, 4, trees, Color.GRAY, align = RIGHT)
 
         caption?.let { (corner, text) ->
             val (x, y) = screen(corner)
             drawString((x + 6).coerceAtMost(WIDTH - text.length * 8), (y - 12).coerceAtLeast(MAP_TOP), text, Color.WHITE)
         }
 
-        notes.removeAll { it.life <= 0 }
-        for (note in notes) {
-            note.y -= 0.4
-            note.life--
-            drawString(note.x - note.text.length * 4, note.y.roundToInt(), note.text, gradientColor(Color.BLACK, Color.WHITE, note.life / 30.0))
-        }
+        drawPopups()
 
         counter(8, "PART 1", (result1 ?: count).toString(), if (part == 1) GOLD else Color.LIGHT_GRAY)
         if (part == 2) counter(168, "PART 2", count.toString(), GOLD)
