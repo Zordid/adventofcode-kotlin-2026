@@ -8,6 +8,7 @@ class DaysTest {
         test<Day02>(3856, 6415)
         test<Day03>(306, 1254)
         test<Day04>(7995, 1813)
+        test<Day05>(25282, 43083850)
     }
 
 }
