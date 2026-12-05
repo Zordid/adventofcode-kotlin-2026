@@ -15,6 +15,7 @@ turning it into a visualization.
 
 - `src/main/kotlin/DayNN.kt` - solution of day NN
 - `src/main/kotlin/DayNNVisualization.kt` - its visualization
+- `src/main/kotlin/visualization/` - what this year's visualizations share, like the train in the distance
 - `src/main/kotlin/utils/` - helpers for solving puzzles, nothing about videos
 - `puzzles/2026/` - puzzle texts and inputs (git-ignored, never commit them)
 - `youtube/` - rendered videos and `youtube-video-descriptions.txt` (git-ignored)
@@ -67,7 +68,18 @@ Every day gets one. Read the puzzle text and the previous visualizations first.
 **Goals**
 
 - Fun first: tell the day's story with its scenery, characters and a gag or two.
+- This year's red thread is the train the journey is made on. Keep it in the picture where the story allows, subtle
+  and small, like arriving at the day's place or moving on at the end (`visualization.DistantTrain`).
 - Explain the algorithm: show the idea slowly on a small case, then let a time warp finish the job.
+- Always keep an eye on what makes the puzzle interesting: the algorithms at work and the challenges the solution had
+  to overcome. Make each challenge visible as a problem first (why the obvious way is not enough: too slow, too many
+  possibilities, a tricky special case), then show how the author's solution deals with it. While planning and
+  reviewing, check that a viewer would understand both, not just watch the answer appear.
+- Look for a Kotlin lesson: a language or standard library feature or a neat trick the author's solution really uses,
+  shown at the moment it helps, with a picture of what it does (Day 5: `DeepRecursiveFunction` moving the waiting
+  calls to the heap). Not every day has one: do not force it or invent a use.
+- Show code where it helps to understand: short, simplified snippets of the author's solution, readable at a glance
+  and faithful to what the real code does.
 - Show part 1, then part 2, with running counters, and end with "SEE YOU TOMORROW!" and an endless epilogue.
 - Never rush. Explaining what happens matters more than a short video: complex puzzles get more time (two minutes
   and more is fine). Let the viewer follow single steps before speeding up, and hold each insight long enough to

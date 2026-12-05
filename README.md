@@ -28,8 +28,9 @@ How the AI is supposed to behave is written down in [CLAUDE.md](CLAUDE.md).
 | 2   | Fulminating Farmland | [Day02](src/main/kotlin/Day02.kt) | [Day02Visualization](src/main/kotlin/Day02Visualization.kt) |
 | 3   | Foggy Forest         | [Day03](src/main/kotlin/Day03.kt) | [Day03Visualization](src/main/kotlin/Day03Visualization.kt) |
 | 4   | Perilous Pier        | [Day04](src/main/kotlin/Day04.kt) | [Day04Visualization](src/main/kotlin/Day04Visualization.kt) |
+| 5   | Rhythmic Factory     | [Day05](src/main/kotlin/Day05.kt) | [Day05Visualization](src/main/kotlin/Day05Visualization.kt) |
 
-⚠️ They visualize solution ideas, so solve the puzzle first! The data shown in them is made up.
+⚠️ They visualize solution ideas, so solve the puzzle first! The data shown in them is made up or taken from the puzzle's examples.
 
 Everything is drawn on a tiny screen (so far 320×200, but configurable) using
 [kPixelGameEngine](https://github.com/Zordid/kPixelGameEngine), my very rudimentary Kotlin version of the

@@ -63,6 +63,7 @@ tasks.withType<KotlinCompile>().configureEach {
             "-Xcontext-sensitive-resolution",
             "-Xcollection-literals",
             "-Xreturn-value-checker=check",
+            "-Xcompanion-blocks-and-extensions",
             //"-Xname-based-destructuring=name-mismatch",
         )
     }
